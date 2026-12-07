@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Zone Converter</title>
+<meta name="claude:search" content="A time zone converter. Pick a source time zone from a dropdown, enter a date and time with a date picker or typed in a chosen format, pick a destination time zone and see the converted date and time at once. It looks like a metro line running from a red source station to a blue destination station, with daylight-saving warnings, offsets, ISO 8601, UTC and Unix epoch values to copy. Also known as a world clock, time difference calculator or meeting time planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm utility; a tool that opens mid-use.
+   IDEA: a metro line from a source station to a destination station.
+   PICTURE: the two stations joined by a thick line, the converted time huge at the destination.
+   COLOUR and TYPE: white / night #0e1116, red #e6261f source, blue #0a5cff destination, amber #ffb400 warnings; Figtree 800 + Figtree.
+   LAYOUT: modest title, then the route board as the whole first screen; extra formats below. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0b0d12,#eef1f6);--mute:light-dark(#5a606b,#9aa3b2);--card:light-dark(#f4f6fa,#161b24);--rule:light-dark(#dfe3ea,#2a3140);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400;--field:light-dark(#fff,#0e1116)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lede{color:var(--mute);margin:0;max-width:62ch}
+</style>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1>Time zone converter</h1>
+<p class="lede">Choose where the time is from, enter it in the format you have, and choose where you want it in. Daylight-saving changes are handled for the exact date you enter.</p>
+</div></header>
+
+<style>
+.board{display:grid;grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr);align-items:stretch}
+.stop{background:var(--card);border-radius:18px;padding:22px clamp(16px,2.4vw,28px) 26px;display:flex;flex-direction:column;gap:14px}
+.sta{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+.dot{width:30px;height:30px;border-radius:50%;border:8px solid var(--c);background:var(--bg);flex:none}
+.src{--c:var(--red)}.dst{--c:var(--blue)}
+.mid{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-top:20px}
+.mid::before{content:"";position:absolute;left:-18px;right:-18px;top:33px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--red),var(--blue));z-index:0}
+.swap{position:relative;z-index:1;width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);background:var(--bg);cursor:pointer;display:grid;place-items:center}
+.swap:hover{background:var(--card)}
+label.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.f{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--field)}
+.f[aria-invalid=true]{border-color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{font-size:14px;color:var(--mute);white-space:nowrap}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.btn{min-height:44px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.err{color:var(--red);font-size:14px;margin:4px 0 0;min-height:0}
+.err:empty{display:none}
+.big{font-weight:800;font-size:clamp(52px,8vw,96px);line-height:1;letter-spacing:-.02em;white-space:nowrap;color:var(--blue)}
+.date{font-size:20px;font-weight:600}
+.shift{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blue);color:#fff;white-space:nowrap}
+.shift.same{background:var(--rule);color:var(--ink)}
+.note{border-left:6px solid var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;font-size:15px}
+.note:empty{display:none}
+.outline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.outline code{font-size:18px;font-weight:600;font-family:inherit}
+.diff{font-size:15px;color:var(--mute)}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}.mid{padding:0;height:56px;align-items:center}.mid::before{left:50%;right:auto;top:-18px;bottom:-18px;width:10px;height:auto;margin-left:-5px;background:linear-gradient(180deg,var(--red),var(--blue))}}
+</style>
+<main class="band"><div class="wrap">
+<div class="board">
+  <section class="stop src" aria-labelledby="srcH">
+    <div class="sta"><span class="dot"></span><span id="srcH">From</span></div>
+    <div>
+      <label class="l" for="srcZ">Source time zone</label>
+      <select class="f" id="srcZ"></select>
+      <div class="row" style="margin-top:6px"><span class="pill" id="srcOff"></span></div>
+      <p class="err" id="srcZE"></p>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="How to enter the time">
+        <button type="button" id="mPick" aria-pressed="true">Date picker</button>
+        <button type="button" id="mType" aria-pressed="false">Type it</button>
+      </div>
+      <button type="button" class="btn" id="now">Now</button>
+    </div>
+    <div id="pickBox">
+      <label class="l" for="dt">Date and time</label>
+      <input class="f" id="dt" type="datetime-local" step="60">
+    </div>
+    <div id="typeBox" hidden>
+      <label class="l" for="inFmt">Input format</label>
+      <select class="f" id="inFmt"></select>
+      <label class="l" for="txt" style="margin-top:10px">Date and time</label>
+      <input class="f" id="txt" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="err" id="dtE"></p>
+  </section>
+
+  <div class="mid"><button type="button" class="swap" id="swap" aria-label="Swap source and destination" title="Swap">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
+  </button></div>
+
+  <section class="stop dst" aria-labelledby="dstH" aria-live="polite">
+    <div class="sta"><span class="dot"></span><span id="dstH">To</span></div>
+    <div>
+      <label class="l" for="dstZ">Destination time zone</label>
+      <select class="f" id="dstZ"></select>
+      <div class="row" style="margin-top:6px"><span class="pill" id="dstOff"></span></div>
+      <p class="err" id="dstZE"></p>
+    </div>
+    <div>
+      <div class="big" id="big">--:--</div>
+      <div class="row" style="margin-top:10px"><span class="date" id="date"></span><span class="shift" id="shift"></span></div>
+    </div>
+    <div class="diff" id="diff"></div>
+    <div class="note" id="note"></div>
+    <div>
+      <label class="l" for="outFmt">Output format</label>
+      <div class="outline"><select class="f" id="outFmt" style="width:auto;flex:1 1 200px"></select></div>
+      <div class="outline" style="margin-top:10px"><code id="outStr"></code><button type="button" class="btn" data-copy="outStr">Copy</button></div>
+    </div>
+  </section>
+</div>
+</div></main>
+
+<style>
+.alt h2{font-size:22px;font-weight:800;margin:0 0 12px}
+.alt table{width:100%;border-collapse:collapse}
+.alt td{padding:12px 8px;border-top:1px solid var(--rule);vertical-align:middle}
+.alt td:first-child{color:var(--mute);width:38%}
+.alt td code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;overflow-wrap:anywhere}
+.alt td:last-child{text-align:right;width:1%}
+.alt .btn{min-height:40px;padding:6px 12px}
+.tip{color:var(--mute);font-size:14px;margin-top:14px}
+</style>
+<section class="band alt" style="padding-top:0"><div class="wrap">
+<h2>The same moment, in other notations</h2>
+<table><tbody id="alts"></tbody></table>
+<p class="tip">Zones are grouped by region, with the most used ones under Popular. Offsets in the list are for today; the conversion always uses the offset in force on the date you enter.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ALIAS={IST:'Asia/Kolkata',UTC:'UTC',GMT:'UTC',Z:'UTC',EST:'America/New_York',EDT:'America/New_York',ET:'America/New_York',CST:'America/Chicago',CDT:'America/Chicago',CT:'America/Chicago',MST:'America/Denver',MDT:'America/Denver',PST:'America/Los_Angeles',PDT:'America/Los_Angeles',PT:'America/Los_Angeles',BST:'Europe/London',CET:'Europe/Paris',CEST:'Europe/Paris',EET:'Europe/Athens',JST:'Asia/Tokyo',KST:'Asia/Seoul',SGT:'Asia/Singapore',HKT:'Asia/Hong_Kong',PHT:'Asia/Manila',GST:'Asia/Dubai',AEST:'Australia/Sydney',AEDT:'Australia/Sydney',ACST:'Australia/Adelaide',AWST:'Australia/Perth',NZST:'Pacific/Auckland',NZDT:'Pacific/Auckland'};
+let zones=[];
+try{zones=Intl.supportedValuesOf('timeZone')}catch(e){zones=['Asia/Kolkata','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Europe/London','Europe/Paris','Europe/Berlin','Asia/Dubai','Asia/Singapore','Asia/Tokyo','Australia/Sydney','Australia/Perth','Pacific/Auckland']}
+if(!zones.includes('UTC'))zones.unshift('UTC');
+const lower=new Map(zones.map(z=>[z.toLowerCase(),z]));
+
+const fc={};
+const fmt=tz=>fc[tz]||(fc[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+function parts(tz,ms){const o={};for(const p of fmt(tz).formatToParts(new Date(ms)))o[p.type]=p.value;return{y:+o.year,mo:+o.month,d:+o.day,h:(+o.hour)%24,mi:+o.minute,s:+o.second}}
+function off(tz,ms){const p=parts(tz,ms);return Math.round((Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi,p.s)-Math.floor(ms/1000)*1000)/60000)}
+const same=(a,b)=>a.y===b.y&&a.mo===b.mo&&a.d===b.d&&a.h===b.h&&a.mi===b.mi;
+function toUtc(tz,w){
+  const L=Date.UTC(w.y,w.mo-1,w.d,w.h,w.mi,w.s||0);
+  const cands=[...new Set([off(tz,L-864e5),off(tz,L),off(tz,L+864e5)].map(o=>L-o*6e4))];
+  const ok=cands.filter(t=>same(parts(tz,t),w)).sort((a,b)=>a-b);
+  if(ok.length)return{t:ok[0],alt:ok.length>1?ok[ok.length-1]:null,gap:false};
+  return{t:L-off(tz,L-864e5)*6e4,alt:null,gap:true};
+}
+function gmt(m){const s=m<0?'-':'+',a=Math.abs(m);return `GMT${s}${pad(Math.floor(a/60))}:${pad(a%60)}`}
+function isoOff(m){return m===0?'Z':gmt(m).slice(3)}
+function abbr(tz,ms){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'short'}).formatToParts(new Date(ms)).find(x=>x.type==='timeZoneName');return p?p.value:''}catch(e){return ''}}
+function dur(m){const a=Math.abs(m),h=Math.floor(a/60),mm=a%60;return (h?h+'h':'')+(h&&mm?' ':'')+(mm?mm+'m':'')||'0h'}
+
+const FMTS=[
+ {id:'ymd',label:'YYYY-MM-DD HH:mm (24h)',ex:'2026-12-07 20:16',re:/^(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/,g:m=>({y:m[1],mo:m[2],d:m[3],h:m[4],mi:m[5],s:m[6]})},
+ {id:'dmy',label:'DD/MM/YYYY HH:mm (24h)',ex:'07/12/2026 20:16',re:/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/,g:m=>({y:m[3],mo:m[2],d:m[1],h:m[4],mi:m[5],s:m[6]})},
+ {id:'mdy',label:'MM/DD/YYYY hh:mm AM/PM',ex:'12/07/2026 08:16 PM',re:/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?$/,g:m=>({y:m[3],mo:m[1],d:m[2],h:m[4],mi:m[5],s:m[6],ap:m[7]})},
+ {id:'mon',label:'DD-Mon-YYYY HH:mm (24h)',ex:'07-Dec-2026 20:16',re:/^(\d{1,2})[ \-]([A-Za-z]{3})[A-Za-z]*\.?[ \-,]+(\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/,g:m=>({y:m[3],mo:String(MON.findIndex(x=>x.toLowerCase()===m[2].toLowerCase())+1),d:m[1],h:m[4],mi:m[5],s:m[6]})},
+ {id:'dmy12',label:'DD/MM/YYYY hh:mm AM/PM',ex:'07/12/2026 08:16 PM',re:/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?$/,g:m=>({y:m[3],mo:m[2],d:m[1],h:m[4],mi:m[5],s:m[6],ap:m[7]})}
+];
+const F=id=>FMTS.find(f=>f.id===id)||FMTS[0];
+function parse(str,id){
+  const f=F(id),m=f.re.exec(str.trim());if(!m)return null;
+  const r=f.g(m),w={y:+r.y,mo:+r.mo,d:+r.d,h:+r.h,mi:+r.mi,s:+(r.s||0)};
+  if(r.ap){if(w.h<1||w.h>12)return null;w.h=w.h%12+(/p/i.test(r.ap)?12:0)}
+  if(w.mo<1||w.mo>12||w.h>23||w.mi>59||w.s>59||w.y<1000)return null;
+  const t=new Date(Date.UTC(w.y,w.mo-1,w.d));if(t.getUTCDate()!==w.d)return null;
+  return w;
+}
+function out(p,id){
+  const s=p.s?':'+pad(p.s):'',h12=(p.h%12||12),ap=p.h<12?'AM':'PM';
+  switch(id){
+    case 'dmy':return `${pad(p.d)}/${pad(p.mo)}/${p.y} ${pad(p.h)}:${pad(p.mi)}${s}`;
+    case 'mdy':return `${pad(p.mo)}/${pad(p.d)}/${p.y} ${pad(h12)}:${pad(p.mi)}${s} ${ap}`;
+    case 'dmy12':return `${pad(p.d)}/${pad(p.mo)}/${p.y} ${pad(h12)}:${pad(p.mi)}${s} ${ap}`;
+    case 'mon':return `${pad(p.d)}-${MON[p.mo-1]}-${p.y} ${pad(p.h)}:${pad(p.mi)}${s}`;
+    default:return `${p.y}-${pad(p.mo)}-${pad(p.d)} ${pad(p.h)}:${pad(p.mi)}${s}`;
+  }
+}
+const is12=id=>id==='mdy'||id==='dmy12';
+
+function zone(v){
+  v=(v||'').trim();if(!v)return null;
+  const a=ALIAS[v.toUpperCase()];if(a)return a;
+  const z=lower.get(v.toLowerCase().replace(/ /g,'_'));if(z)return z;
+  try{return new Intl.DateTimeFormat('en-US',{timeZone:v}).resolvedOptions().timeZone}catch(e){return null}
+}
+
+const opts=FMTS.map(f=>`<option value="${f.id}">${esc(f.label)}</option>`).join('');
+$('inFmt').innerHTML=opts;$('outFmt').innerHTML=opts;
+const nowMs=Date.now();
+const POP=['UTC','Asia/Kolkata','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Europe/London','Europe/Paris','Europe/Berlin','Asia/Dubai','Asia/Singapore','Asia/Tokyo','Asia/Manila','Australia/Sydney','Australia/Melbourne','Australia/Brisbane','Australia/Perth','Pacific/Auckland'].filter(z=>zones.includes(z));
+const optOf=z=>`<option value="${esc(z)}">${esc(z.split('/').slice(1).join(' / ').replace(/_/g,' ')||z)} (${gmt(off(z,nowMs))})</option>`;
+const groups={};for(const z of zones){const g=z.includes('/')?z.split('/')[0]:'Other';(groups[g]=groups[g]||[]).push(z)}
+const zoneHtml=`<optgroup label="Popular">${POP.map(z=>`<option value="${esc(z)}">${esc(z.replace(/_/g,' '))} (${gmt(off(z,nowMs))})</option>`).join('')}</optgroup>`+Object.keys(groups).sort().map(g=>`<optgroup label="${esc(g)}">${groups[g].map(optOf).join('')}</optgroup>`).join('');
+$('srcZ').innerHTML=zoneHtml;$('dstZ').innerHTML=zoneHtml;
+
+let mode='pick';
+let S={};try{S=JSON.parse(localStorage.getItem('tzc')||'{}')||{}}catch(e){S={}}
+const here=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}})();
+const pickZ=(v,d)=>zones.includes(v)?v:d;
+$('srcZ').value=pickZ(S.src,pickZ(here,'UTC'));
+$('dstZ').value=pickZ(S.dst,here==='America/New_York'?'UTC':'America/New_York');
+$('inFmt').value=S.inFmt||'dmy';$('outFmt').value=S.outFmt||'dmy';
+function save(){try{localStorage.setItem('tzc',JSON.stringify({src:$('srcZ').value,dst:$('dstZ').value,inFmt:$('inFmt').value,outFmt:$('outFmt').value,mode}))}catch(e){}}
+
+function setWall(w){
+  $('dt').value=`${w.y}-${pad(w.mo)}-${pad(w.d)}T${pad(w.h)}:${pad(w.mi)}`;
+  $('txt').value=out(w,$('inFmt').value);
+}
+function readWall(){return mode==='pick'?parse($('dt').value,'ymd'):parse($('txt').value,$('inFmt').value)}
+function setMode(m){
+  const w=readWall();mode=m;
+  $('mPick').setAttribute('aria-pressed',m==='pick');$('mType').setAttribute('aria-pressed',m==='type');
+  $('pickBox').hidden=m!=='pick';$('typeBox').hidden=m!=='type';
+  if(w)setWall(w);render();
+}
+function placeholder(){const f=F($('inFmt').value);$('txt').placeholder='e.g. '+f.ex}
+
+let last=null;
+function render(){
+  placeholder();save();
+  const sz=zone($('srcZ').value),dz=zone($('dstZ').value);
+  $('srcZ').setAttribute('aria-invalid',!sz);$('dstZ').setAttribute('aria-invalid',!dz);
+  $('srcZE').textContent=sz?'':'Unknown time zone. Pick one from the list or try a name like Europe/London.';
+  $('dstZE').textContent=dz?'':'Unknown time zone. Pick one from the list or try a name like Asia/Tokyo.';
+  const w=readWall();
+  const inp=mode==='pick'?$('dt'):$('txt');inp.setAttribute('aria-invalid',!w);
+  $('dtE').textContent=w?'':(mode==='pick'?'Choose a date and time.':`That doesn't match ${F($('inFmt').value).label}. Example: ${F($('inFmt').value).ex}`);
+  if(!sz||!dz||!w){last=null;$('big').textContent='--:--';['date','shift','diff','note','outStr','srcOff','dstOff'].forEach(i=>$(i).textContent='');$('alts').innerHTML='';return}
+  const r=toUtc(sz,w),t=r.t,p=parts(dz,t),os=off(sz,t),od=off(dz,t),of=$('outFmt').value;
+  last={p,t};
+  $('srcOff').textContent=`${sz.replace(/_/g,' ')} · ${abbr(sz,t)} · ${gmt(os)}`;
+  $('dstOff').textContent=`${dz.replace(/_/g,' ')} · ${abbr(dz,t)} · ${gmt(od)}`;
+  $('big').textContent=is12(of)?`${p.h%12||12}:${pad(p.mi)} ${p.h<12?'AM':'PM'}`:`${pad(p.h)}:${pad(p.mi)}`;
+  $('date').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:dz,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(t));
+  const dd=Math.round((Date.UTC(p.y,p.mo-1,p.d)-Date.UTC(w.y,w.mo-1,w.d))/864e5);
+  const sh=$('shift');sh.className='shift'+(dd?'':' same');
+  sh.textContent=dd===0?'Same day':dd===1?'Next day':dd===-1?'Previous day':(dd>0?'+':'')+dd+' days';
+  const df=od-os;
+  $('diff').textContent=df===0?'Both zones are on the same offset at this moment.':`${dz.split('/').pop().replace(/_/g,' ')} is ${dur(df)} ${df>0?'ahead of':'behind'} ${sz.split('/').pop().replace(/_/g,' ')} at this moment.`;
+  let n='';
+  if(r.gap){const a=parts(sz,t);n=`${pad(w.h)}:${pad(w.mi)} doesn't exist on that date in ${sz} because clocks jump forward. It has been read as ${pad(a.h)}:${pad(a.mi)} ${abbr(sz,t)}.`}
+  else if(r.alt){const p2=parts(dz,r.alt);n=`${pad(w.h)}:${pad(w.mi)} happens twice on that date in ${sz} because clocks go back. Showing the first one (${gmt(os)}). The second one (${gmt(off(sz,r.alt))}) is ${out(p2,of)} in the destination.`}
+  $('note').textContent=n;
+  $('outStr').textContent=out(p,of);
+  const ss=pad(p.s),iso=`${p.y}-${pad(p.mo)}-${pad(p.d)}T${pad(p.h)}:${pad(p.mi)}:${ss}${isoOff(od)}`;
+  const utc=new Date(t).toISOString().replace('.000Z','Z');
+  const rows=[
+    ['ISO 8601, destination offset',iso],
+    ['ISO 8601, UTC (also a valid SOQL datetime literal)',utc],
+    ['Source time, ISO 8601',`${w.y}-${pad(w.mo)}-${pad(w.d)}T${pad(w.h)}:${pad(w.mi)}:${pad(w.s)}${isoOff(os)}`],
+    ['Unix epoch, seconds',String(Math.floor(t/1000))],
+    ['Unix epoch, milliseconds',String(t)],
+    ['RFC 2822 / HTTP date (UTC)',new Date(t).toUTCString()]
+  ];
+  $('alts').innerHTML=rows.map((r,i)=>`<tr><td>${esc(r[0])}</td><td><code id="a${i}">${esc(r[1])}</code></td><td><button type="button" class="btn" data-copy="a${i}">Copy</button></td></tr>`).join('');
+}
+
+['srcZ','dstZ'].forEach(id=>$(id).addEventListener('change',render));
+['dt','txt'].forEach(id=>$(id).addEventListener('input',render));
+$('outFmt').addEventListener('change',render);
+let prevFmt=$('inFmt').value;
+$('inFmt').addEventListener('change',()=>{const w=parse($('txt').value,prevFmt);prevFmt=$('inFmt').value;if(w)$('txt').value=out(w,prevFmt);render()});
+$('mPick').addEventListener('click',()=>setMode('pick'));
+$('mType').addEventListener('click',()=>setMode('type'));
+$('now').addEventListener('click',()=>{const z=zone($('srcZ').value)||'UTC';const p=parts(z,Date.now());p.s=0;setWall(p);render()});
+$('swap').addEventListener('click',()=>{
+  const a=$('srcZ').value,b=$('dstZ').value,l=last;
+  $('srcZ').value=b;$('dstZ').value=a;
+  if(l){const p=Object.assign({},l.p);setWall(p)}
+  render();
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-copy]');if(!b)return;
+  const txt=$(b.dataset.copy).textContent;
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(err){b.textContent='Select & copy';const r=document.createRange();r.selectNodeContents($(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+  setTimeout(()=>{b.textContent='Copy'},1400);
+});
+
+const start=parts(zone($('srcZ').value)||'UTC',Date.now());start.s=0;
+setWall(start);
+setMode(S.mode==='type'?'type':'pick');
+}
+</script>
+</body>
+</html>
