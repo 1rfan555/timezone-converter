@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time Zone Converter</title>
-<meta name="claude:search" content="A time zone converter. Pick a source time zone from a dropdown, enter a date and time with a date picker or typed in a chosen format, pick a destination time zone and see the converted date and time at once. It looks like a metro line running from a red source station to a blue destination station, with daylight-saving warnings, offsets, ISO 8601, UTC and Unix epoch values to copy. Also known as a world clock, time difference calculator or meeting time planner.">
+<meta name="claude:search" content="A time zone converter. Pick a source time zone from a dropdown, enter a date and time with a date picker or typed in a chosen format, pick a destination time zone and see the converted date and time at once. It looks like a metro line running from a red source station to a blue destination station, with daylight-saving warnings, offsets, ISO 8601, UTC and Unix epoch values to copy. Also known as a world clock, time difference calculator or meeting time planner. The footer shows a rotating piece of time zone trivia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -138,6 +138,20 @@ label.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
 <table><tbody id="alts"></tbody></table>
 <p class="tip">Zones are grouped by region, with the most used ones under Popular. Offsets in the list are for today; the conversion always uses the offset in force on the date you enter.</p>
 </div></section>
+
+<style>
+.foot{border-top:10px solid transparent;border-image:linear-gradient(90deg,var(--red),var(--amber),var(--blue)) 1;background:var(--card)}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center}
+.fact{margin:0;font-size:18px;font-weight:600;max-width:70ch;text-wrap:pretty}
+.fact small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-bottom:4px}
+.joke{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.foot .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="band foot"><div class="wrap">
+<p class="fact" aria-live="polite"><small>Time zone trivia</small><span id="fact">Nepal runs on UTC+05:45, one of the few places in the world on a 45-minute offset.</span></p>
+<button type="button" class="btn" id="nextFact">Another one</button>
+<p class="joke">No hours were harmed in the making of this converter. A few were borrowed in March and returned in November.</p>
+</div></footer>
 
 <script>
 {
@@ -294,6 +308,24 @@ document.addEventListener('click',async e=>{
   try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(err){b.textContent='Select & copy';const r=document.createRange();r.selectNodeContents($(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r)}
   setTimeout(()=>{b.textContent='Copy'},1400);
 });
+
+const FACTS=[
+ "Nepal runs on UTC+05:45, one of the few places in the world on a 45-minute offset.",
+ "China stretches across about five geographic time zones but keeps the whole country on one clock, UTC+08:00.",
+ "France has more time zones than any other country: 12, thanks to its overseas territories.",
+ "Kiribati's Line Islands sit at UTC+14:00, so they reach a new day before almost anywhere else on Earth.",
+ "Samoa skipped 30 December 2011 entirely when it moved to the other side of the International Date Line.",
+ "Walk from Afghanistan (UTC+04:30) into China (UTC+08:00) and your watch jumps three and a half hours, the biggest time change across any land border.",
+ "India's standard time is set by the 82.5°E meridian, which passes close to Mirzapur in Uttar Pradesh.",
+ "New Zealand's Chatham Islands keep UTC+12:45, 45 minutes ahead of the mainland.",
+ "Australia's Lord Howe Island moves its clocks by only 30 minutes for daylight saving.",
+ "Before 18 November 1883, US railroads juggled dozens of local times. Standard time zones came from the railways, not the government.",
+ "Arizona mostly skips daylight saving, but the Navajo Nation inside it observes it, and the Hopi Reservation inside that does not."
+];
+let fi=Math.floor(Math.random()*FACTS.length);
+const showFact=()=>{$('fact').textContent=FACTS[fi]};
+$('nextFact').addEventListener('click',()=>{fi=(fi+1)%FACTS.length;showFact()});
+showFact();
 
 const start=parts(zone($('srcZ').value)||'UTC',Date.now());start.s=0;
 setWall(start);
