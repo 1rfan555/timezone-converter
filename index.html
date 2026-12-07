@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time Zone Converter</title>
-<meta name="claude:search" content="A time zone converter. Pick a source time zone from a dropdown, enter a date and time with a date picker or typed in a chosen format, pick a destination time zone and see the converted date and time at once. It looks like a metro line running from a red source station to a blue destination station, with daylight-saving warnings, offsets, ISO 8601, UTC and Unix epoch values to copy. Also known as a world clock, time difference calculator or meeting time planner. The footer shows a rotating piece of time zone trivia.">
+<meta name="claude:search" content="A time zone converter. Pick a source time zone from a searchable dropdown, enter a date and time with a date picker or typed in a chosen format, pick a destination time zone and see the converted date and time at once. It looks like a metro line running from a red source station to a blue destination station, with daylight-saving warnings, offsets, ISO 8601, UTC and Unix epoch values to copy. Also known as a world clock, time difference calculator or meeting time planner. The footer shows a rotating piece of time zone trivia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +53,15 @@ label.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .btn{min-height:44px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:600;white-space:nowrap}
 .btn:hover{background:var(--ink);color:var(--bg)}
+.combo{position:relative}
+.cbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer}
+.cbtn .cv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:var(--field);border:1.5px solid var(--rule);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.2);padding:8px}
+.clist{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;overscroll-behavior:contain}
+.clist li{padding:10px;border-radius:8px;display:flex;justify-content:space-between;gap:12px;cursor:pointer}
+.clist li .o{color:var(--mute);font-size:14px;white-space:nowrap}
+.clist li.act{background:var(--card)}.clist li[aria-selected=true]{font-weight:600;color:var(--c)}
+.clist li.gh{font-size:13px;color:var(--mute);padding:10px 10px 4px;cursor:default;font-weight:600}
 .err{color:var(--red);font-size:14px;margin:4px 0 0;min-height:0}
 .err:empty{display:none}
 .big{font-weight:800;font-size:clamp(52px,8vw,96px);line-height:1;letter-spacing:-.02em;white-space:nowrap;color:var(--blue)}
@@ -71,8 +80,15 @@ label.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
   <section class="stop src" aria-labelledby="srcH">
     <div class="sta"><span class="dot"></span><span id="srcH">From</span></div>
     <div>
-      <label class="l" for="srcZ">Source time zone</label>
-      <select class="f" id="srcZ"></select>
+      <label class="l" for="srcB">Source time zone</label>
+      <div class="combo" id="srcC">
+        <input type="hidden" id="srcZ">
+        <button type="button" class="f cbtn" id="srcB" aria-haspopup="listbox" aria-expanded="false"><span class="cv"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="pop" hidden>
+          <input class="f csearch" role="combobox" aria-expanded="true" aria-controls="srcL" aria-autocomplete="list" aria-label="Search time zones" autocomplete="off" spellcheck="false" placeholder="Search: Kolkata, IST, India, +05:30">
+          <ul class="clist" id="srcL" role="listbox"></ul>
+        </div>
+      </div>
       <div class="row" style="margin-top:6px"><span class="pill" id="srcOff"></span></div>
       <p class="err" id="srcZE"></p>
     </div>
@@ -103,8 +119,15 @@ label.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
   <section class="stop dst" aria-labelledby="dstH" aria-live="polite">
     <div class="sta"><span class="dot"></span><span id="dstH">To</span></div>
     <div>
-      <label class="l" for="dstZ">Destination time zone</label>
-      <select class="f" id="dstZ"></select>
+      <label class="l" for="dstB">Destination time zone</label>
+      <div class="combo" id="dstC">
+        <input type="hidden" id="dstZ">
+        <button type="button" class="f cbtn" id="dstB" aria-haspopup="listbox" aria-expanded="false"><span class="cv"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="pop" hidden>
+          <input class="f csearch" role="combobox" aria-expanded="true" aria-controls="dstL" aria-autocomplete="list" aria-label="Search time zones" autocomplete="off" spellcheck="false" placeholder="Search: New York, EST, Sydney, -05:00">
+          <ul class="clist" id="dstL" role="listbox"></ul>
+        </div>
+      </div>
       <div class="row" style="margin-top:6px"><span class="pill" id="dstOff"></span></div>
       <p class="err" id="dstZE"></p>
     </div>
@@ -136,7 +159,7 @@ label.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
 <section class="band alt" style="padding-top:0"><div class="wrap">
 <h2>The same moment, in other notations</h2>
 <table><tbody id="alts"></tbody></table>
-<p class="tip">Zones are grouped by region, with the most used ones under Popular. Offsets in the list are for today; the conversion always uses the offset in force on the date you enter.</p>
+<p class="tip">Open a zone list and type to search by city, region, abbreviation (IST, EST, AEST, CET…) or offset (+05:30, -8). Arrow keys and Enter work too. Offsets in the list are for today; the conversion always uses the offset in force on the date you enter.</p>
 </div></section>
 
 <style>
@@ -162,6 +185,9 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const ALIAS={IST:'Asia/Kolkata',UTC:'UTC',GMT:'UTC',Z:'UTC',EST:'America/New_York',EDT:'America/New_York',ET:'America/New_York',CST:'America/Chicago',CDT:'America/Chicago',CT:'America/Chicago',MST:'America/Denver',MDT:'America/Denver',PST:'America/Los_Angeles',PDT:'America/Los_Angeles',PT:'America/Los_Angeles',BST:'Europe/London',CET:'Europe/Paris',CEST:'Europe/Paris',EET:'Europe/Athens',JST:'Asia/Tokyo',KST:'Asia/Seoul',SGT:'Asia/Singapore',HKT:'Asia/Hong_Kong',PHT:'Asia/Manila',GST:'Asia/Dubai',AEST:'Australia/Sydney',AEDT:'Australia/Sydney',ACST:'Australia/Adelaide',AWST:'Australia/Perth',NZST:'Pacific/Auckland',NZDT:'Pacific/Auckland'};
 let zones=[];
 try{zones=Intl.supportedValuesOf('timeZone')}catch(e){zones=['Asia/Kolkata','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Europe/London','Europe/Paris','Europe/Berlin','Asia/Dubai','Asia/Singapore','Asia/Tokyo','Australia/Sydney','Australia/Perth','Pacific/Auckland']}
+const LEG={'Asia/Calcutta':'Asia/Kolkata','Asia/Katmandu':'Asia/Kathmandu','Europe/Kiev':'Europe/Kyiv','Asia/Saigon':'Asia/Ho_Chi_Minh','America/Godthab':'America/Nuuk','Asia/Rangoon':'Asia/Yangon','Atlantic/Faeroe':'Atlantic/Faroe','Pacific/Ponape':'Pacific/Pohnpei','Pacific/Truk':'Pacific/Chuuk','Pacific/Enderbury':'Pacific/Kanton','America/Buenos_Aires':'America/Argentina/Buenos_Aires'};
+const okTz=z=>{try{new Intl.DateTimeFormat('en-US',{timeZone:z});return true}catch(e){return false}};
+zones=[...new Set(zones.map(z=>LEG[z]&&okTz(LEG[z])?LEG[z]:z))].sort();
 if(!zones.includes('UTC'))zones.unshift('UTC');
 const lower=new Map(zones.map(z=>[z.toLowerCase(),z]));
 
@@ -213,6 +239,7 @@ const is12=id=>id==='mdy'||id==='dmy12';
 function zone(v){
   v=(v||'').trim();if(!v)return null;
   const a=ALIAS[v.toUpperCase()];if(a)return a;
+  if(LEG[v]&&zones.includes(LEG[v]))return LEG[v];
   const z=lower.get(v.toLowerCase().replace(/ /g,'_'));if(z)return z;
   try{return new Intl.DateTimeFormat('en-US',{timeZone:v}).resolvedOptions().timeZone}catch(e){return null}
 }
@@ -221,15 +248,55 @@ const opts=FMTS.map(f=>`<option value="${f.id}">${esc(f.label)}</option>`).join(
 $('inFmt').innerHTML=opts;$('outFmt').innerHTML=opts;
 const nowMs=Date.now();
 const POP=['UTC','Asia/Kolkata','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Europe/London','Europe/Paris','Europe/Berlin','Asia/Dubai','Asia/Singapore','Asia/Tokyo','Asia/Manila','Australia/Sydney','Australia/Melbourne','Australia/Brisbane','Australia/Perth','Pacific/Auckland'].filter(z=>zones.includes(z));
-const optOf=z=>`<option value="${esc(z)}">${esc(z.split('/').slice(1).join(' / ').replace(/_/g,' ')||z)} (${gmt(off(z,nowMs))})</option>`;
-const groups={};for(const z of zones){const g=z.includes('/')?z.split('/')[0]:'Other';(groups[g]=groups[g]||[]).push(z)}
-const zoneHtml=`<optgroup label="Popular">${POP.map(z=>`<option value="${esc(z)}">${esc(z.replace(/_/g,' '))} (${gmt(off(z,nowMs))})</option>`).join('')}</optgroup>`+Object.keys(groups).sort().map(g=>`<optgroup label="${esc(g)}">${groups[g].map(optOf).join('')}</optgroup>`).join('');
-$('srcZ').innerHTML=zoneHtml;$('dstZ').innerHTML=zoneHtml;
+const nice=z=>z.replace(/_/g,' ');
+const REV={};for(const [k,v] of Object.entries(ALIAS))(REV[v]=REV[v]||[]).push(k);
+const INFO=zones.map(z=>{const g=gmt(off(z,nowMs)),sh=g.slice(3).replace(/^([+-])0/,'$1'),c=nice(z.split('/').pop());
+  return{z,c:c.toLowerCase(),g,al:(REV[z]||[]).map(a=>a.toLowerCase()),hay:[z,nice(z),g,'utc'+g.slice(3),sh,sh.replace(':00',''),(REV[z]||[]).join(' '),abbr(z,nowMs)].join(' ').toLowerCase()}});
+const byZ=new Map(INFO.map(i=>[i.z,i]));
+function search(q){
+  q=q.trim().toLowerCase();if(!q)return null;
+  const toks=q.split(/\s+/);
+  const sc=i=>i.al.includes(q)?0:i.c.startsWith(q)?1:i.z.toLowerCase().startsWith(q)?2:3;
+  return INFO.filter(i=>toks.every(t=>i.hay.includes(t))).map(i=>[sc(i),i]).sort((a,b)=>a[0]-b[0]||a[1].z.localeCompare(b[1].z)).map(x=>x[1]);
+}
+function makeCombo(key){
+  const root=$(key+'C'),btn=$(key+'B'),pop=root.querySelector('.pop'),inp=root.querySelector('.csearch'),ul=root.querySelector('.clist'),hid=$(key+'Z');
+  let items=[],act=0;
+  const li=i=>{const k=items.length;items.push(i.z);return `<li role="option" id="${key}o${k}" data-i="${k}" aria-selected="${i.z===hid.value}"><span>${esc(nice(i.z))}</span><span class="o">${esc(i.g)}</span></li>`};
+  function draw(){
+    items=[];const r=search(inp.value);let h;
+    if(r===null)h='<li class="gh" role="presentation">Popular</li>'+POP.map(z=>li(byZ.get(z))).join('')+'<li class="gh" role="presentation">All time zones</li>'+INFO.map(li).join('');
+    else if(!r.length)h='<li class="gh" role="presentation">No match. Try a city, country region, abbreviation or an offset like +05:30.</li>';
+    else h=r.map(li).join('');
+    ul.innerHTML=h;act=r===null?Math.max(0,items.indexOf(hid.value)):0;mark(true);
+  }
+  function mark(scroll){
+    const o=ul.querySelector('li.act');if(o)o.classList.remove('act');
+    const e=ul.querySelector(`[data-i="${act}"]`);
+    if(e){e.classList.add('act');inp.setAttribute('aria-activedescendant',e.id);if(scroll)e.scrollIntoView({block:'nearest'})}else inp.removeAttribute('aria-activedescendant');
+  }
+  function open(){pop.hidden=false;btn.setAttribute('aria-expanded','true');inp.value='';draw();inp.focus()}
+  function close(f){if(pop.hidden)return;pop.hidden=true;btn.setAttribute('aria-expanded','false');if(f)btn.focus()}
+  function pick(k){if(items[k]==null)return;hid.value=items[k];close(true);render()}
+  btn.addEventListener('click',()=>pop.hidden?open():close(true));
+  btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||(e.key.length===1&&/\S/.test(e.key))){open();if(e.key.length===1){inp.value=e.key;draw()}e.preventDefault()}});
+  inp.addEventListener('input',draw);
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){act=Math.min(items.length-1,act+1);mark(true);e.preventDefault()}
+    else if(e.key==='ArrowUp'){act=Math.max(0,act-1);mark(true);e.preventDefault()}
+    else if(e.key==='Enter'){pick(act);e.preventDefault()}
+    else if(e.key==='Escape'){close(true);e.preventDefault()}
+    else if(e.key==='Tab')close(false);
+  });
+  ul.addEventListener('click',e=>{const l=e.target.closest('li[data-i]');if(l)pick(+l.dataset.i)});
+  ul.addEventListener('mousemove',e=>{const l=e.target.closest('li[data-i]');if(l&&+l.dataset.i!==act){act=+l.dataset.i;mark(false)}});
+  document.addEventListener('pointerdown',e=>{if(!root.contains(e.target))close(false)});
+}
 
 let mode='pick';
 let S={};try{S=JSON.parse(localStorage.getItem('tzc')||'{}')||{}}catch(e){S={}}
 const here=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}})();
-const pickZ=(v,d)=>zones.includes(v)?v:d;
+const pickZ=(v,d)=>{v=LEG[v]||v;return zones.includes(v)?v:d};
 $('srcZ').value=pickZ(S.src,pickZ(here,'UTC'));
 $('dstZ').value=pickZ(S.dst,here==='America/New_York'?'UTC':'America/New_York');
 $('inFmt').value=S.inFmt||'dmy';$('outFmt').value=S.outFmt||'dmy';
@@ -252,7 +319,9 @@ let last=null;
 function render(){
   placeholder();save();
   const sz=zone($('srcZ').value),dz=zone($('dstZ').value);
-  $('srcZ').setAttribute('aria-invalid',!sz);$('dstZ').setAttribute('aria-invalid',!dz);
+  $('srcB').querySelector('.cv').textContent=nice(sz||$('srcZ').value||'Choose a time zone');
+  $('dstB').querySelector('.cv').textContent=nice(dz||$('dstZ').value||'Choose a time zone');
+  $('srcB').setAttribute('aria-invalid',!sz);$('dstB').setAttribute('aria-invalid',!dz);
   $('srcZE').textContent=sz?'':'Unknown time zone. Pick one from the list or try a name like Europe/London.';
   $('dstZE').textContent=dz?'':'Unknown time zone. Pick one from the list or try a name like Asia/Tokyo.';
   const w=readWall();
@@ -288,7 +357,7 @@ function render(){
   $('alts').innerHTML=rows.map((r,i)=>`<tr><td>${esc(r[0])}</td><td><code id="a${i}">${esc(r[1])}</code></td><td><button type="button" class="btn" data-copy="a${i}">Copy</button></td></tr>`).join('');
 }
 
-['srcZ','dstZ'].forEach(id=>$(id).addEventListener('change',render));
+makeCombo('src');makeCombo('dst');
 ['dt','txt'].forEach(id=>$(id).addEventListener('input',render));
 $('outFmt').addEventListener('change',render);
 let prevFmt=$('inFmt').value;
